@@ -1,0 +1,62 @@
+{
+  "ranAt": "2026-12-25T11:36:03.920Z",
+  "target": "local stand-in (full stack on one laptop, API key, API_KEY_RATE_PER_MINUTE=100000)",
+  "concurrency": 50,
+  "results": [
+    {
+      "name": "seed",
+      "sections": 125,
+      "studentsCreated": 5000,
+      "seconds": 54.801
+    },
+    {
+      "name": "staging-results-day-reads",
+      "requests": 3000,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 3000
+      },
+      "failures": {},
+      "seconds": 17.8,
+      "rps": 169,
+      "p50": 294,
+      "p95": 356,
+      "p99": 452,
+      "max": 585
+    },
+    {
+      "name": "staging-attendance-save",
+      "requests": 125,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 125
+      },
+      "failures": {},
+      "seconds": 1.4,
+      "rps": 89,
+      "p50": 534,
+      "p95": 647,
+      "p99": 682,
+      "max": 688
+    },
+    {
+      "name": "staging-fee-deadline",
+      "requests": 3000,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 1500,
+        "201": 1500
+      },
+      "failures": {},
+      "seconds": 32.6,
+      "rps": 92,
+      "p50": 480,
+      "p95": 866,
+      "p99": 1140,
+      "max": 2088
+    }
+  ]
+}

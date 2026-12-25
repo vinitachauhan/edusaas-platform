@@ -1,0 +1,66 @@
+# Copy to production.tfvars (not committed): account-specific ARNs and image tags.
+environment       = "production"
+db_instance_class = "db.r7g.xlarge"
+
+# Enterprise dedicated databases (ADR 0015 section 2); the key is DEDICATED_DATABASES's.
+dedicated_databases = {
+  # greenfield = { instance_class = "db.r7g.large", allocated_storage_gb = 200 }
+}
+
+api_image     = "<account>.dkr.ecr.us-west-2.amazonaws.com/edusaas-api@sha256:<digest>"
+worker_image  = "<account>.dkr.ecr.us-west-2.amazonaws.com/edusaas-worker@sha256:<digest>"
+migrate_image = "<account>.dkr.ecr.us-west-2.amazonaws.com/edusaas-migrate@sha256:<digest>"
+api_min_tasks = 3
+api_max_tasks = 30
+
+# Peak days (docs/operations/peak-events.md): scale out an hour before, back after.
+peak_windows = [
+  # { name = "board-results-2027", start = "at(2027-05-12T02:30:00)", end = "at(2027-05-12T14:30:00)", min_tasks = 15 },
+]
+
+certificate_arn = "arn:aws:acm:us-west-2:<account>:certificate/<id>"
+alarm_topic_arn = "arn:aws:sns:us-west-2:<account>:edusaas-production-oncall"
+
+# Secrets Manager ARNs, by environment variable (never values).
+app_secrets = {
+  DATABASE_URL                = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/database-url"
+  DATABASE_AUTH_URL           = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/database-auth-url"
+  DEDICATED_DATABASES         = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/dedicated-databases"
+  REDIS_URL                   = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/redis-url"
+  INTERNAL_SERVICE_TOKEN      = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/internal-token"
+  CONTROL_PLANE_SERVICE_TOKEN = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/control-token"
+  IDENTIFIER_PEPPER           = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/identifier-pepper"
+  MFA_ENCRYPTION_KEY          = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/mfa-key"
+  STORAGE_SIGNING_SECRET      = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/storage-signing"
+}
+
+# The migration task's owner-role URLs (docs/runbooks/production-apply.md).
+migration_secrets = {
+  US_DATABASE_OWNER_URL         = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/database-owner-url"
+  DATABASE_OWNER_URL            = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/database-owner-url"
+  DEDICATED_DATABASE_OWNER_URLS = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/dedicated-owner-urls"
+}
+
+# One worker per dedicated database: its app-role URL (ADR 0015 section 2).
+dedicated_worker_database_urls = {
+  # greenfield = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/dedicated/greenfield-url"
+}
+
+app_environment = {
+  TENANT_BASE_DOMAIN   = "<base domain>"
+  CUSTOM_DOMAIN_TARGET = "custom-us.<base domain>"
+  AUTH_EDGE_URL        = "https://edge.internal.<base domain>"
+  CONTROL_PLANE_URL    = "https://control.internal.<base domain>"
+}
+
+# Live classes (ADR 0012): LiveKit SFU, Track Egress and the media worker. The key secret
+# is JSON {"api_key": "...", "api_secret": "<32+ characters>"}; the API gets it automatically.
+media = {
+  livekit_image      = "livekit/livekit-server@sha256:<digest>"
+  egress_image       = "livekit/egress@sha256:<digest>"
+  media_worker_image = "<account>.dkr.ecr.us-west-2.amazonaws.com/edusaas-media-worker@sha256:<digest>"
+  domain             = "live-us.<base domain>"
+  keys_secret_arn    = "arn:aws:secretsmanager:us-west-2:<account>:secret:edusaas/production/us/livekit-keys"
+  webhook_url        = "https://api-us.<base domain>/v1/live-webhook"
+  sfu_nodes          = 2
+}

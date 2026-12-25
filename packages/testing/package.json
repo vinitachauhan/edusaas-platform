@@ -1,0 +1,37 @@
+{
+  "name": "@edusaas/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test infrastructure: throwaway PostgreSQL cluster and migrated per-test databases (ESM only; used by Vitest)",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./global-setup": {
+      "types": "./dist/global-setup.d.ts",
+      "import": "./dist/global-setup.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "embedded-postgres": "18.7.0-beta.19",
+    "kysely": "^0.29.10",
+    "pg": "^8.23.1",
+    "vitest": "^5.1.2"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

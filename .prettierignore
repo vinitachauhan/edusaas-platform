@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist
+.next
+coverage
+.turbo
+.local-pg
+playwright-report
+test-results
+next-env.d.ts

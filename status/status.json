@@ -1,0 +1,20 @@
+{
+  "updatedAt": "2026-12-25T06:00:00Z",
+  "components": [
+    { "name": "Web app and sign-in", "group": "Everywhere", "state": "operational" },
+    { "name": "Admin console", "group": "Everywhere", "state": "operational" },
+    { "name": "School data (India)", "group": "India", "state": "operational" },
+    { "name": "Payments (India)", "group": "India", "state": "operational" },
+    { "name": "Messages and alerts (India)", "group": "India", "state": "operational" },
+    { "name": "Live classes (India)", "group": "India", "state": "operational" },
+    { "name": "School data (United States)", "group": "United States", "state": "operational" },
+    { "name": "Payments (United States)", "group": "United States", "state": "operational" },
+    {
+      "name": "Messages and alerts (United States)",
+      "group": "United States",
+      "state": "operational"
+    },
+    { "name": "Live classes (United States)", "group": "United States", "state": "operational" }
+  ],
+  "incidents": []
+}

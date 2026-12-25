@@ -1,0 +1,17 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'tests/*'
+
+# Packages allowed to run install scripts (pnpm blocks them by default).
+allowBuilds:
+  esbuild: true
+  # Reviewed: postinstall only re-creates symlinks inside the package (hydrate-symlinks.js).
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  # Reviewed: validates the native binary, falls back to @swc/wasm.
+  '@swc/core': true
+  # Denied: optional native accelerator for msgpackr (via BullMQ); it falls back to pure JS.
+  msgpackr-extract: false

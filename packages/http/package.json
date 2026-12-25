@@ -1,0 +1,36 @@
+{
+  "name": "@edusaas/http",
+  "version": "0.0.0",
+  "private": true,
+  "description": "HTTP conventions shared by the Nest services: error shape, exception filter, cookies, input parsing",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@edusaas/config": "workspace:*"
+  },
+  "devDependencies": {
+    "@nestjs/common": "^12.7.4",
+    "@types/express": "^5.0.6",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  }
+}

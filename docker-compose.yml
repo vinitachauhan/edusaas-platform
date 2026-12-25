@@ -1,0 +1,88 @@
+# Local development services. Start with: docker compose up -d
+# Without Docker, run `pnpm db:local` for PostgreSQL (queues stay disabled without Redis).
+name: edusaas
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./packages/db/sql/local-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+      - ./packages/db/sql/local-databases.sql:/docker-entrypoint-initdb.d/02-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    ports: ['6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 10
+
+  # S3-compatible object storage (documents, recordings).
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio_local_pw
+    ports: ['9000:9000', '9001:9001']
+    volumes: [miniodata:/data]
+
+  # Catches every outgoing email locally. UI on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports: ['1025:1025', '8025:8025']
+
+  # WebRTC SFU in dev mode (API key devkey / secret secret), without recording.
+  livekit:
+    image: livekit/livekit-server
+    command: --dev --bind 0.0.0.0
+    ports: ['7880:7880', '7881:7881', '7882:7882/udp']
+    profiles: ['live']
+
+  # Live classes with recording (ADR 0012): `docker compose --profile media up -d`.
+  # Set LIVE_PROVIDER=livekit, LIVEKIT_API_SECRET=secret_dev_key_that_is_at_least_32_chars
+  # and STORAGE_LOCAL_DIR=./.local-media in .env so the API, egress and the worker share files.
+  livekit-rec:
+    image: livekit/livekit-server
+    command: --config /etc/livekit.yaml --bind 0.0.0.0
+    volumes: ['./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro']
+    ports: ['7880:7880', '7881:7881', '7882:7882/udp']
+    depends_on: [redis]
+    extra_hosts: ['host.docker.internal:host-gateway']
+    profiles: ['media']
+
+  egress:
+    image: livekit/egress
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes:
+      - './infra/livekit/egress.yaml:/etc/egress.yaml:ro'
+      - './.local-media:/out'
+    working_dir: /out
+    cap_add: [SYS_ADMIN]
+    depends_on: [redis, livekit-rec]
+    profiles: ['media']
+
+  media-worker:
+    build: { context: ., dockerfile: apps/media-worker/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://edusaas_app:app_local_pw@postgres:5432/edusaas_in
+      STORAGE_LOCAL_DIR: /out
+      MEDIA_TRANSCODER: ffmpeg
+    volumes: ['./.local-media:/out']
+    ports: ['4300:4300']
+    depends_on: [postgres]
+    profiles: ['media']
+
+volumes:
+  pgdata:
+  miniodata:

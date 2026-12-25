@@ -1,0 +1,104 @@
+{
+  "ranAt": "2026-12-25T06:18:21.366Z",
+  "concurrency": 50,
+  "results": [
+    {
+      "name": "seed",
+      "students": 5000,
+      "staff": 5000,
+      "seconds": 2.731
+    },
+    {
+      "name": "results-day-reads",
+      "requests": 3000,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 3000
+      },
+      "failures": {},
+      "seconds": 37.1,
+      "rps": 81,
+      "p50": 596,
+      "p95": 731,
+      "p99": 907,
+      "max": 1443
+    },
+    {
+      "name": "attendance-save-per-task",
+      "requests": 63,
+      "concurrency": 17,
+      "errors": 0,
+      "statuses": {
+        "200": 63
+      },
+      "failures": {},
+      "seconds": 1.3,
+      "rps": 50,
+      "p50": 306,
+      "p95": 475,
+      "p99": 517,
+      "max": 517
+    },
+    {
+      "name": "attendance-save-burst-one-process",
+      "requests": 62,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 62
+      },
+      "failures": {},
+      "seconds": 1.1,
+      "rps": 58,
+      "p50": 637,
+      "p95": 874,
+      "p99": 893,
+      "max": 893
+    },
+    {
+      "name": "fee-invoices-apply",
+      "invoices": 5000,
+      "seconds": 26.111
+    },
+    {
+      "name": "fee-deadline",
+      "requests": 3000,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 1500,
+        "201": 1500
+      },
+      "failures": {},
+      "seconds": 51.5,
+      "rps": 58,
+      "p50": 755,
+      "p95": 1324,
+      "p99": 1745,
+      "max": 2493
+    },
+    {
+      "name": "payroll-5000",
+      "acceptedMs": 39,
+      "jobId": "88560464-44dc-4f5b-9b57-5f8048a907f7",
+      "seconds": 11.703
+    },
+    {
+      "name": "reads-during-payroll",
+      "requests": 1000,
+      "concurrency": 50,
+      "errors": 0,
+      "statuses": {
+        "200": 1000
+      },
+      "failures": {},
+      "seconds": 11.7,
+      "rps": 86,
+      "p50": 538,
+      "p95": 833,
+      "p99": 1114,
+      "max": 1462
+    }
+  ]
+}

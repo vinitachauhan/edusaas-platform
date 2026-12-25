@@ -1,0 +1,39 @@
+{
+  "name": "@edusaas/data-jobs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tenant and person exports, tenant deletion and the data-job runner shared by the regional API and the worker (ADR 0006 §10-11)",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@edusaas/db": "workspace:*",
+    "@edusaas/domain": "workspace:*",
+    "@edusaas/payroll": "workspace:*",
+    "@edusaas/storage": "workspace:*",
+    "fflate": "^0.8.2",
+    "kysely": "^0.29.10",
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

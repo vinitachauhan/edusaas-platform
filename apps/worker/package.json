@@ -1,0 +1,40 @@
+{
+  "name": "@edusaas/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Background job consumers (BullMQ): imports, report cards, messaging, metering, payroll",
+  "scripts": {
+    "dev": "nest start --watch -b swc",
+    "build": "nest build -b swc",
+    "start": "node dist/main.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@edusaas/config": "workspace:*",
+    "@edusaas/data-jobs": "workspace:*",
+    "@edusaas/db": "workspace:*",
+    "@edusaas/payroll": "workspace:*",
+    "@edusaas/storage": "workspace:*",
+    "@nestjs/bullmq": "^12.0.2",
+    "@nestjs/common": "^12.7.4",
+    "@nestjs/core": "^12.7.4",
+    "@nestjs/platform-express": "^12.7.4",
+    "bullmq": "^6.9.0",
+    "kysely": "^0.29.10",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.17",
+    "@nestjs/testing": "^12.7.4",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.32",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "unplugin-swc": "^2.0.0"
+  }
+}

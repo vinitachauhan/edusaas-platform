@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The release workflow runs this first and stops if it fails.
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      GLOBAL_DATABASE_OWNER_URL: postgres://edusaas_owner:owner_local_pw@localhost:5432/edusaas_global
+      IN_DATABASE_OWNER_URL: postgres://edusaas_owner:owner_local_pw@localhost:5432/edusaas_in
+      US_DATABASE_OWNER_URL: postgres://edusaas_owner:owner_local_pw@localhost:5432/edusaas_us
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Zero-downtime deploys: migrations must expand only (ADR 0015 section 6).
+      - run: pnpm migrations:lint
+      # Known vulnerabilities in production dependencies (ADR 0015 section 7).
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm test
+      - run: pnpm build
+
+      # Tests (unit, RLS, multi-region integration, cross-tenant) create their own
+      # throwaway databases; the steps below check the real local layout.
+      - name: Create local roles and databases (control plane, India, US)
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f packages/db/sql/local-roles.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f packages/db/sql/local-databases.sql
+      - name: Migration round trip on every database (up, RLS check, down to zero, up)
+        run: |
+          pnpm db:migrate all latest
+          pnpm db:check-rls all
+          pnpm db:migrate all reset
+          pnpm db:migrate all latest
+          pnpm db:check-rls all
+
+  e2e:
+    name: End-to-end smoke (Playwright + axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm turbo run build --filter=@edusaas/web --filter=@edusaas/admin
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  terraform:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra/terraform
+      - name: Validate each stack
+        run: |
+          for stack in global region-in region-us status; do
+            terraform -chdir=infra/terraform/stacks/$stack init -backend=false -input=false
+            terraform -chdir=infra/terraform/stacks/$stack validate
+          done
+
+  images:
+    name: Container images build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: api, target: service }
+          - { app: worker, target: service }
+          - { app: auth-edge, target: service }
+          - { app: control-plane, target: service }
+          - { app: db, target: migrate }
+    steps:
+      - uses: actions/checkout@v4
+      # Build only, to prove the recipe; the release pipeline builds for ARM64 and pushes.
+      - run: >-
+          docker build -f infra/docker/node-service.Dockerfile
+          --build-arg APP=${{ matrix.app }} --target ${{ matrix.target }}
+          -t edusaas-${{ matrix.app }}:ci .

@@ -1,0 +1,94 @@
+/* Design tokens shared by the tenant app and the Admin console.
+   Colour pairs meet WCAG 2.1 AA contrast (4.5:1 for text). */
+:root {
+  --eds-color-bg: #ffffff;
+  --eds-color-surface: #f6f7f9;
+  --eds-color-text: #1a1d23;
+  --eds-color-text-muted: #4a5160;
+  --eds-color-primary: #1f4fd1;
+  --eds-color-primary-text: #ffffff;
+  --eds-color-danger: #b42318;
+  --eds-color-success: #067647;
+  --eds-color-warning: #b54708;
+  --eds-color-border: #d5d9e0;
+  --eds-color-focus: #1f4fd1;
+  --eds-radius: 8px;
+  --eds-space-1: 4px;
+  --eds-space-2: 8px;
+  --eds-space-3: 12px;
+  --eds-space-4: 16px;
+  --eds-space-6: 24px;
+  --eds-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --eds-color-bg: #12141a;
+    --eds-color-surface: #1b1e26;
+    --eds-color-text: #eef0f4;
+    --eds-color-text-muted: #b4bac6;
+    --eds-color-primary: #7ea2ff;
+    --eds-color-primary-text: #0b1020;
+    --eds-color-border: #343947;
+    --eds-color-danger: #ff8a80;
+    --eds-color-success: #6ce9a6;
+    --eds-color-warning: #fdb022;
+    --eds-color-focus: #7ea2ff;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--eds-color-bg);
+  color: var(--eds-color-text);
+  font-family: var(--eds-font);
+}
+
+:focus-visible {
+  outline: 3px solid var(--eds-color-focus);
+  outline-offset: 2px;
+}
+
+.eds-skip-link:focus {
+  left: 8px !important;
+  top: 8px;
+  z-index: 100;
+  background: var(--eds-color-bg);
+  padding: 8px 12px;
+}
+
+.eds-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A scrolling table region must contain its absolutely positioned
+   screen-reader text, or that text escapes the scroll clip and widens the
+   page on narrow screens. */
+[role='region'][tabindex] {
+  position: relative;
+}
+
+table.eds-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+table.eds-table th,
+table.eds-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--eds-color-border);
+  vertical-align: top;
+}
+table.eds-table th {
+  font-weight: 600;
+  color: var(--eds-color-text-muted);
+}
+
+a {
+  color: var(--eds-color-primary);
+}

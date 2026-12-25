@@ -1,0 +1,32 @@
+# Dependency updates (docs/security/findings.md F-05). Every update PR runs the full CI,
+# including `pnpm audit` and the image builds, before anyone can merge it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      # Patch and minor updates arrive as one PR per week; majors one by one.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned on purpose: the media path is tested against these exact versions (ADR 0012).
+      - dependency-name: livekit-client
+      - dependency-name: livekit-server-sdk
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /infra/docker
+    schedule:
+      interval: weekly
+  - package-ecosystem: terraform
+    directories:
+      - /infra/terraform/modules/*
+      - /infra/terraform/stacks/*
+    schedule:
+      interval: weekly

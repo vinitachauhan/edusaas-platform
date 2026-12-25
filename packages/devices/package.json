@@ -1,0 +1,30 @@
+{
+  "name": "@edusaas/devices",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Device adapter (ADR 0014): parsers for attendance-terminal logs and GPS tracker reports, a batching client that posts them through the guarded API, and a bridge CLI",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "edusaas-device": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
+}

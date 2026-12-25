@@ -1,0 +1,31 @@
+{
+  "name": "@edusaas/inbound-email",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Support inbound email: SES receipt to the control plane's signed webhook (an AWS Lambda)",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/client-secrets-manager": "^3.1197.0"
+  }
+}

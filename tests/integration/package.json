@@ -1,0 +1,40 @@
+{
+  "name": "@edusaas/integration-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Multi-region end-to-end tests: auth edge + India and US regional APIs, in process, on real PostgreSQL",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:load": "vitest run --config vitest.load.config.ts",
+    "test:load:staging": "vitest run --config vitest.staging.config.ts"
+  },
+  "devDependencies": {
+    "@edusaas/api": "workspace:*",
+    "@edusaas/auth-edge": "workspace:*",
+    "@edusaas/control-plane": "workspace:*",
+    "@edusaas/data-jobs": "workspace:*",
+    "@edusaas/db": "workspace:*",
+    "@edusaas/devices": "workspace:*",
+    "@edusaas/identity": "workspace:*",
+    "@edusaas/payroll": "workspace:*",
+    "@edusaas/permissions": "workspace:*",
+    "@edusaas/storage": "workspace:*",
+    "@edusaas/testing": "workspace:*",
+    "@nestjs/common": "^12.7.4",
+    "@nestjs/core": "^12.7.4",
+    "@nestjs/platform-express": "^12.7.4",
+    "@nestjs/testing": "^12.7.4",
+    "@swc/core": "^1.16.32",
+    "@types/supertest": "^7.2.1",
+    "fflate": "^0.8.2",
+    "kysely": "^0.29.10",
+    "livekit-server-sdk": "2.21.0",
+    "reflect-metadata": "^0.2.2",
+    "supertest": "^7.3.2",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

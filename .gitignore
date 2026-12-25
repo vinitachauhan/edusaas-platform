@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.us.example
+.local-pg/
+.local-media/
+playwright-report/
+test-results/
+.terraform/
+*.tfstate
+*.tfstate.*
+.DS_Store
+next-env.d.ts
+
+# tsup temporary config bundles
+*.bundled_*.mjs
+# Real variable files hold account ARNs: keep them out of git (the .example files stay).
+*.tfvars
+status/dist/
+
+# Terraform build artefacts (the inbound-email Lambda zip)
+infra/terraform/**/.build/

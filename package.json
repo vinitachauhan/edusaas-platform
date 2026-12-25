@@ -1,0 +1,49 @@
+{
+  "name": "edusaas-platform",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db migrate",
+    "db:check-rls": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db check-rls",
+    "db:local": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db local",
+    "dev:us": "pnpm --filter @edusaas/api dev:us",
+    "dev:keys": "turbo run build --filter=@edusaas/api^... --output-logs=errors-only && pnpm --filter @edusaas/api dev:keys",
+    "db:seed": "turbo run build --filter=@edusaas/api^... --output-logs=errors-only && pnpm --filter @edusaas/api seed",
+    "admin:bootstrap": "turbo run build --filter=@edusaas/control-plane... --output-logs=errors-only && pnpm --filter @edusaas/control-plane bootstrap-admin --",
+    "db:seed-billing": "turbo run build --filter=@edusaas/control-plane^... --output-logs=errors-only && pnpm --filter @edusaas/control-plane seed-billing",
+    "tenant:move": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db tenant:move",
+    "tenant:restore": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db tenant:restore",
+    "dr:drill": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db dr:drill",
+    "migrations:lint": "turbo run build --filter=@edusaas/db^... --output-logs=errors-only && pnpm --filter @edusaas/db migrations:lint",
+    "status:build": "turbo run build --filter=@edusaas/status-page^... --output-logs=errors-only && pnpm --filter @edusaas/status-page status:build",
+    "test:load": "turbo run build --filter=@edusaas/integration-tests^... --output-logs=errors-only && pnpm --filter @edusaas/integration-tests test:load",
+    "test:load:staging": "pnpm --filter @edusaas/integration-tests test:load:staging"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

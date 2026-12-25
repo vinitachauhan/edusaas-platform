@@ -1,0 +1,32 @@
+{
+  "name": "@edusaas/static-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Static hosting of the web app and admin console: CSP script hashes at build, and a local server that answers like CloudFront",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "bin": {
+    "eds-site-csp": "./dist/cli-csp.js",
+    "eds-site-serve": "./dist/cli-serve.js"
+  },
+  "files": [
+    "dist",
+    "cloudfront"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  }
+}

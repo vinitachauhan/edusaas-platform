@@ -1,0 +1,30 @@
+{
+  "name": "@edusaas/web-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser helpers shared by the tenant app and the Admin console: API calls with cookies and CSRF header, passkey ceremonies",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0"
+  }
+}

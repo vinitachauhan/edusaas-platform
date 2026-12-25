@@ -1,0 +1,25 @@
+{
+  "ranAt": "2026-12-25T05:48:45.359Z",
+  "postgres": "PostgreSQL 18.7 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "archiveTimeoutSeconds": 60,
+  "targets": {
+    "rpoSeconds": 900,
+    "rtoSeconds": 14400
+  },
+  "scenarioA": {
+    "target": "2026-12-25T05:49:07.319Z",
+    "rowsExpected": 55,
+    "rowsRestored": 55,
+    "rowsAfterTarget": 0,
+    "restoreSeconds": 8.517,
+    "pass": true
+  },
+  "scenarioB": {
+    "lastCommittedOnPrimary": "2026-12-25T05:50:22.716Z",
+    "newestRestored": "2026-12-25T05:50:08.626Z",
+    "rpoSeconds": 14.09,
+    "rtoSeconds": 7.794,
+    "pass": true
+  },
+  "pass": true
+}

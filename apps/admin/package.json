@@ -1,0 +1,30 @@
+{
+  "name": "@edusaas/admin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Internal Admin console (admin.<domain>) for platform staff",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build && eds-site-csp out",
+    "start": "eds-site-serve out --port 3001 --site admin",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@edusaas/billing": "workspace:*",
+    "@edusaas/i18n": "workspace:*",
+    "@edusaas/ui": "workspace:*",
+    "@edusaas/web-client": "workspace:*",
+    "next": "^16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@edusaas/static-site": "workspace:*",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}

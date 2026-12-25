@@ -1,0 +1,17 @@
+# Local LiveKit with Redis, so Track Egress can run beside it (ADR 0012 §4).
+# Production runs one deployment per region (Terraform), with real keys and TLS (wss://).
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+redis:
+  address: redis:6379
+keys:
+  devkey: secret_dev_key_that_is_at_least_32_chars
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:4000/v1/live-webhook
+room:
+  empty_timeout: 600

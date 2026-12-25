@@ -1,0 +1,47 @@
+# Copy to production.tfvars (not committed).
+environment = "production"
+base_domain = "<base domain>"
+
+images = {
+  auth-edge     = "<account>.dkr.ecr.ap-south-1.amazonaws.com/edusaas-auth-edge@sha256:<digest>"
+  control-plane = "<account>.dkr.ecr.ap-south-1.amazonaws.com/edusaas-control-plane@sha256:<digest>"
+}
+
+# The registry (immutable tags, scanned, copied to every other region) and the release
+# workflow's role. Images are signed in the release; docs/runbooks/production-apply.md
+# verifies them before their digests go into the region tfvars.
+release = {
+  github_repository = "<owner>/<repository>"
+  replica_regions   = ["ap-south-2", "us-west-2", "us-east-2"]
+}
+
+api_certificate_arn = "arn:aws:acm:ap-south-1:<account>:certificate/<id>"
+cdn_certificate_arn = "arn:aws:acm:us-east-1:<account>:certificate/<id>"
+alarm_topic_arn     = "arn:aws:sns:ap-south-1:<account>:edusaas-production-oncall"
+
+app_secrets = {
+  auth-edge = {
+    GLOBAL_DATABASE_URL        = "arn:aws:secretsmanager:ap-south-1:<account>:secret:edusaas/production/global/edge-database-url"
+    EDGE_ASSERTION_PRIVATE_KEY = "arn:aws:secretsmanager:ap-south-1:<account>:secret:edusaas/production/global/edge-assertion-key"
+  }
+  control-plane = {
+    CONTROL_DATABASE_URL   = "arn:aws:secretsmanager:ap-south-1:<account>:secret:edusaas/production/global/control-database-url"
+    SUPPORT_INBOUND_SECRET = "arn:aws:secretsmanager:ap-south-1:<account>:secret:edusaas/production/global/support-inbound-secret"
+  }
+}
+
+app_environment = {
+  control-plane = {
+    SUPPORT_EMAIL_DOMAIN = "support.<base domain>"
+  }
+}
+
+# Support inbound email (docs/runbooks/inbound-email.md). The region must receive mail
+# with SES; where mail is processed is a counsel question (go-live checklist L7).
+inbound_email = {
+  region          = "<SES receiving region>"
+  domain          = "support.<base domain>"
+  endpoint_url    = "https://control.<base domain>/v1/support-hooks/email"
+  secret_arn      = "arn:aws:secretsmanager:ap-south-1:<account>:secret:edusaas/production/global/support-inbound-secret"
+  alarm_topic_arn = "arn:aws:sns:<SES receiving region>:<account>:edusaas-production-oncall"
+}

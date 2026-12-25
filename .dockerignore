@@ -1,0 +1,16 @@
+# Images build from a clean workspace (infra/docker/node-service.Dockerfile).
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+*.tfvars
+**/.terraform
+status/dist
+test-results
+playwright-report
+docs

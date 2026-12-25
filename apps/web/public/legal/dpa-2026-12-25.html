@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data Processing Agreement (version 2026-12-25)</title>
+    <link rel="stylesheet" href="legal.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Data Processing Agreement</h1>
+      <p>Version 2026-12-25</p>
+      <p class="draft">
+        <strong>Draft for legal review.</strong> This text has not been approved by counsel. It must
+        not be offered to customers until it has been reviewed and signed off (see
+        docs/legal/README.md).
+      </p>
+
+      <h2>1. Who does what</h2>
+      <p>
+        This agreement is between the organisation that uses the service (the school, college,
+        coaching centre or university: "the Organisation") and the provider of the service ("we").
+        The Organisation decides why and how personal data about its students, parents and staff is
+        processed. Under India's Digital Personal Data Protection Act, 2023 (DPDP) the Organisation
+        is the <em>data fiduciary</em> and we are its <em>data processor</em>. Under United States
+        law we act for the Organisation as described in the US Student Data Privacy Terms.
+      </p>
+
+      <h2>2. Instructions</h2>
+      <p>
+        We process personal data only to provide the service the Organisation has chosen, as
+        configured by its administrators, and on its documented instructions. We do not sell
+        personal data, use it for advertising, or build profiles of students for any purpose other
+        than the Organisation's educational purposes. If we think an instruction breaks the law, we
+        tell the Organisation.
+      </p>
+
+      <h2>3. The data</h2>
+      <table>
+        <tr>
+          <th scope="col">Who</th>
+          <th scope="col">What</th>
+        </tr>
+        <tr>
+          <td>Students</td>
+          <td>
+            Name, class, admission details, attendance, marks and results, fees, documents the
+            Organisation uploads, transport and hostel records, library loans, messages within the
+            service.
+          </td>
+        </tr>
+        <tr>
+          <td>Parents and guardians</td>
+          <td>Name, phone, email, relationship, consent records, payments, messages.</td>
+        </tr>
+        <tr>
+          <td>Staff</td>
+          <td>
+            Name, contact details, role, attendance, leave, pay and statutory details the
+            Organisation enters.
+          </td>
+        </tr>
+      </table>
+
+      <h2>4. Where the data lives</h2>
+      <p>
+        Each Organisation's data is stored in one region: India (AWS Mumbai, with backups in AWS
+        Hyderabad) or the United States (AWS Oregon, with backups in AWS Ohio). It does not leave
+        that region except where a sub-processor listed below needs it to deliver a message or a
+        payment the Organisation asked for.
+      </p>
+
+      <h2>5. Security</h2>
+      <ul>
+        <li>
+          Encryption in transit (TLS 1.2 or later) and at rest (AES-256 with keys held in AWS KMS).
+        </li>
+        <li>
+          Each Organisation's data is isolated by row-level security in the database; Enterprise
+          Organisations may have a dedicated database.
+        </li>
+        <li>
+          Administrators, principals and accountants must use two-step verification; every change to
+          data is written to a tamper-evident audit log.
+        </li>
+        <li>
+          Our staff can see an Organisation's data only through recorded, time-limited support
+          access that the Organisation can see in its audit log.
+        </li>
+        <li>
+          Point-in-time backups kept 14 days and daily backups kept 30 days, restore drills every
+          quarter, an annual independent penetration test.
+        </li>
+      </ul>
+
+      <h2>6. Sub-processors</h2>
+      <p>
+        We use these sub-processors. We give the Organisation 30 days' notice before adding or
+        replacing one, and it may object.
+      </p>
+      <table>
+        <tr>
+          <th scope="col">Sub-processor</th>
+          <th scope="col">Purpose</th>
+          <th scope="col">Location</th>
+        </tr>
+        <tr>
+          <td>Amazon Web Services</td>
+          <td>Hosting, storage, backups</td>
+          <td>The Organisation's region</td>
+        </tr>
+        <tr>
+          <td>Payment gateways the Organisation connects (for example Razorpay, Stripe)</td>
+          <td>Fee payments</td>
+          <td>As the gateway states</td>
+        </tr>
+        <tr>
+          <td>SMS, WhatsApp and email providers</td>
+          <td>Messages the Organisation sends</td>
+          <td>As the provider states</td>
+        </tr>
+      </table>
+
+      <h2>7. Helping with people's rights</h2>
+      <p>
+        People can ask the Organisation to see, correct or erase their data, or to withdraw consent.
+        The service has tools for this (the "My data" and "Privacy requests" pages). If someone asks
+        us directly, we pass the request to the Organisation without delay.
+      </p>
+
+      <h2>8. Breaches</h2>
+      <p>
+        We tell the Organisation without undue delay, and within 72 hours, after we become aware of
+        a personal data breach affecting its data, with what we know and what we are doing. We help
+        it notify the Data Protection Board of India, regulators and affected people as the law
+        requires.
+      </p>
+
+      <h2>9. Children</h2>
+      <p>
+        Much of the data is about children. The Organisation obtains any consent the law requires
+        from parents or guardians (DPDP section 9; COPPA in the US). We do not track children's
+        behaviour for advertising or direct advertising at them.
+      </p>
+
+      <h2>10. When the agreement ends</h2>
+      <p>
+        The Organisation can export all its data at any time. When it leaves, we delete its data
+        within 30 days of its confirmed request (backups expire within a further 30 days) and
+        confirm the deletion in writing.
+      </p>
+
+      <h2>11. Audits</h2>
+      <p>
+        We make available the information needed to show we meet this agreement, including our most
+        recent penetration test summary, and allow audits on reasonable notice.
+      </p>
+
+      <h2>12. Liability, law and order of precedence</h2>
+      <p>
+        [To be completed by counsel: liability caps, governing law and jurisdiction for India and
+        the US, and precedence over the main customer agreement.]
+      </p>
+    </main>
+  </body>
+</html>

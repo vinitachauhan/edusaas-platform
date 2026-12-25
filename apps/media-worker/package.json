@@ -1,0 +1,23 @@
+{
+  "name": "@edusaas/media-worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Encode, QC and packaging of live-class recordings (ADR 0012): SVT-AV1 / NVENC / Opus, VMAF and text sharpness, HLS/DASH",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsup src/main.ts --format esm --clean --sourcemap",
+    "start": "node dist/main.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "benchmark": "tsx src/benchmark.ts"
+  },
+  "dependencies": {
+    "@edusaas/config": "workspace:*",
+    "@edusaas/db": "workspace:*",
+    "@edusaas/media": "workspace:*",
+    "@edusaas/storage": "workspace:*",
+    "kysely": "^0.29.10"
+  }
+}

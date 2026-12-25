@@ -1,0 +1,30 @@
+{
+  "name": "@edusaas/payroll",
+  "version": "0.0.0",
+  "private": true,
+  "description": "HR and payroll rules (ADR 0013): periods, loss of pay, proration, payslip totals, the payroll-provider interface and simulated providers, check-in geofence and late marks",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
