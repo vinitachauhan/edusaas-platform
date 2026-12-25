@@ -6,7 +6,7 @@
 #   docker build -f infra/docker/node-service.Dockerfile --target migrate -t edusaas-migrate .
 #
 # Push by digest and pass the digest to Terraform (never a moving tag).
-FROM node:22-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 RUN corepack enable
 
 FROM base AS build
