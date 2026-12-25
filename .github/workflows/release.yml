@@ -87,7 +87,7 @@ jobs:
             }
     steps:
       - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -144,7 +144,7 @@ jobs:
           NEXT_PUBLIC_TENANT_BASE_DOMAIN: ${{ vars.NEXT_PUBLIC_TENANT_BASE_DOMAIN }}
           NEXT_PUBLIC_CONTROL_PLANE_URL: ${{ vars.NEXT_PUBLIC_CONTROL_PLANE_URL }}
         run: pnpm turbo run build --filter=@edusaas/web --filter=@edusaas/admin
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
