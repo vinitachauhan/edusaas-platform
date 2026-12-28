@@ -25,7 +25,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.1195.0"
+    "@aws-sdk/client-sesv2": "^3.1197.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12"
