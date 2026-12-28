@@ -25,7 +25,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/client-secrets-manager": "^3.1197.0"
   }
 }
