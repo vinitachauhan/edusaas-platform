@@ -1,6 +1,6 @@
 # EduSaaS Platform — Architecture & Implementation Plan
 
-Version 1.9 · 2026-12-25 · Status: **Phases 0–13 built and approved (Phase 13 on 2026-12-25).** Launch needs the people-owned items in the go-live checklist. Suggested answers to Q1–Q13 and D4 accepted at the Phase 1 go-ahead. Identity and authorization rules: [ADR 0003](../adr/0003-identity-federation-and-authorization.md). Toolchain deviations: [ADR 0001](../adr/0001-monorepo-and-toolchain.md); PostgreSQL 18 instead of 16: [ADR 0002](../adr/0002-tenant-isolation-rls.md).
+Version 1.11 · 2027-01-02 · Status: **Phases 0–13 built and approved (Phase 13 on 2026-12-25). Phase 14 (canteen) built; waiting for approval at its gate.** Launch needs the people-owned items in the go-live checklist. Suggested answers to Q1–Q13 and D4 accepted at the Phase 1 go-ahead. Identity and authorization rules: [ADR 0003](../adr/0003-identity-federation-and-authorization.md). Toolchain deviations: [ADR 0001](../adr/0001-monorepo-and-toolchain.md); PostgreSQL 18 instead of 16: [ADR 0002](../adr/0002-tenant-isolation-rls.md).
 Source: _EduSaaS Platform — Requirements & Architecture Draft v0.1_ (2026-12-07).
 
 How to use this document:
@@ -186,6 +186,7 @@ OpenTelemetry traces and metrics, structured logs with PII masked at the logger 
 | 11    | HR, staff attendance and payroll                                                    | C           | 5, 8               |
 | 12    | Transport, hostel, library and inventory, device and GPS integrations, Tally export | C           | 5, 8               |
 | 13    | Launch hardening (pen test, load, DR drill, compliance, Enterprise dedicated DB)    | Launch      | all                |
+| 14    | Canteen: menus, prepaid wallets, counter sales, pre-orders, allergy checks          | Added       | 5, 8, 12           |
 
 Phases 4 and 5 can run in parallel with enough people, and so can phases 6, 7 and 8. Durations are for the team to estimate, as the draft says.
 
@@ -307,6 +308,84 @@ Phases 4 and 5 can run in parallel with enough people, and so can phases 6, 7 an
 Details: ADR 0015.
 
 ---
+
+### Phase 14: Canteen
+
+Added on 2027-01-02 at the owner's request; it is not in the requirements draft. **Reading used:** a canteen module for each school, college, institute, tuition academy or individual teacher that runs one. Canteen operators as a separate kind of customer (no school) is Q17, not built here.
+
+**Scope:**
+
+- **Menu.** Items have a price, a category, veg or non-veg, allergen tags and whether they can be sold. Items can be linked to an inventory item (Phase 12), so packaged goods reduce stock. Menus are set per day and per meal slot (break, lunch, evening), per branch, with a cut-off time for pre-orders.
+- **Who can pay.** Students and staff. Each person can have a **prepaid canteen wallet**, or the organisation chooses **post-paid**, where purchases go on the monthly fee invoice the way library fines and transport fees do (Phase 12).
+- **Wallet top-ups:**
+  - by parents in the app, through the organisation's own gateway, in bypass mode as with fees (Phase 8)
+  - at the office in cash, entered by the accountant
+  - monthly meal plans billed through fee invoices
+
+  Platform collection stays behind the Q8 flag.
+
+- **Counter sales.** A counter screen (PWA, tablet or phone) finds the buyer by scanning the ID-card QR code (Phase 5), by an RFID card through the device adapter (Phase 12, Q5), or by name with a photo. It then rings up items and charges the wallet, the fee account or cash. Each sale has a receipt, and an idempotency key so a retry never charges twice.
+- **Offline counters.** The counter keeps selling when the network drops. It queues sales on the device, like offline attendance (Phase 6), and syncs them later. See D15 for how far a wallet may go below zero offline.
+- **Parents' controls.** See balance and purchases; set a daily spending limit; block categories or items (for example, no fried food); get low-balance and purchase notifications (Phase 9 channels).
+- **Allergies and diet.** The student profile gets structured fields for allergies and diet (veg, vegan, Jain, halal, no beef, no pork and so on), replacing free text for this purpose. They are health data, so only roles that need them can see them. The counter warns before a sale that clashes, and refuses it unless a staff member overrides it with a reason, which is audited.
+- **Pre-orders.** Students or parents order from the day's menu before the cut-off. The kitchen gets a preparation list (count per item per slot per branch), and the counter marks orders collected. Orders not collected are handled by a tenant rule: refund, or charge anyway.
+- **Money and accounts.** Every wallet change is an append-only entry, and the balance is their sum. In the tenant ledger (Phase 8):
+  - a top-up is a liability (money held for the student)
+  - a sale moves it to canteen revenue
+  - a refund when a student leaves, or on request, pays it back
+
+  Refunds need approval, and no API key may approve one. Tax per item is configurable, defaulting to none (Q16).
+
+- **Reports.** Daily sales by counter, item and slot; top-ups and refunds; total wallet balance, which must equal the ledger liability; stock used; pre-order uptake; and a parent's statement. All can be exported to CSV and Excel. The Tally export (Phase 8) includes canteen entries.
+- **Plans and permissions:**
+  - a new plan module `canteen`, in Enterprise by default like the other Stage C modules, until the Super Admin places it elsewhere
+  - permissions `canteen.view` (own or own children), `canteen.sell`, `canteen.manage`, `canteen.refund` (excluded from API keys) and `canteen.reports`
+  - a new role template "Canteen staff", holding `canteen.sell` at branch scope
+- **Isolation.** Every new table is a tenant table with forced RLS, and the cross-tenant suite covers every new route.
+
+**Decisions needing approval:**
+
+| #   | Decision                           | Proposal                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                              |
+| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D14 | Prepaid, post-paid or both         | Both, chosen per organisation. Prepaid wallet is the default.                                                                                                                                                                                                                                              | Prepaid protects the canteen's cash and gives parents control. Post-paid suits schools that already bill everything monthly and reuses fee invoices as they are. |
+| D15 | Offline sales and negative balance | Online, a wallet never goes below zero (checked in the same transaction, tested under concurrency like Phase 8 payouts). Offline, a counter may sell up to an **offline allowance per student per day** (default ₹100 / $5); any shortfall becomes a debt shown to parents and taken from the next top-up. | A lunch rush cannot stop for Wi-Fi, but an unlimited offline sale would let a wallet go far negative.                                                            |
+| D16 | Cooked food and stock              | Only packaged items reduce inventory stock. No recipes or ingredient costing in this phase.                                                                                                                                                                                                                | Recipe costing is a kitchen-management product of its own. It can follow if schools ask.                                                                         |
+
+**Open questions:**
+
+| #   | Question                                                                                                                                                                                                                                                                             | My suggested answer                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q14 | **Is a canteen wallet regulated stored value?** In India it should be a closed-system prepaid instrument (usable only at the issuer's own canteen, no cash-out except a refund), which RBI does not license. In the US, unused balances may fall under state unclaimed-property law. | Keep it closed: no transfers between people, no cash-out except a refund to the payer. Counsel to confirm for both countries before launch. Refund the balance when a student leaves.          |
+| Q15 | **US free and reduced-price meals (National School Lunch Program).** Eligibility is confidential, and claiming reimbursement has its own rules.                                                                                                                                      | Out of scope for this phase. Schools record a meal plan paid by the school, with no eligibility data stored. A proper NSLP integration is a later decision.                                    |
+| Q16 | **Tax on canteen sales.** In India, food an educational institution supplies to its own students is generally GST-exempt, but an outside caterer charges GST. In the US, school meals are usually exempt from sales tax.                                                             | A tax rate per item, default 0%, set by the organisation's accountant. Receipts show tax when it is set.                                                                                       |
+| Q17 | **Outside canteen contractors, and canteens as customers.** Many schools let a contractor run the canteen, and the money belongs to the contractor.                                                                                                                                  | Phase 14: the school collects and pays the contractor through recorded payouts (Phase 8, bypass mode). A canteen operator signing up as its own customer is a separate, later phase if wanted. |
+
+**Exit criteria:**
+
+- **Concurrency:** 20 sales against one wallet at the same moment never take it below zero when online, and never below the offline allowance when synced from offline.
+- **Money matches:**
+  - wallet balances equal the sum of their entries and the ledger liability account, checked by a nightly job that reports any difference
+  - top-ups through the organisation's gateway match its settlement report, with the Phase 8 reconciliation extended to them
+- **Safety:** a sale clashing with a recorded allergy or diet is refused unless overridden with a reason, and the override is audited. Only permitted roles see allergy data.
+- **No double charges:** a counter that goes offline mid-rush, sells, and comes back online syncs every sale exactly once.
+- **Speed at lunch:** a load scenario of 1,000 counter sales in 20 minutes across 5 counters, with parents reading balances, keeps sales under 1 s at p95 and pages under 2 s at p95.
+- **Isolation and accessibility:** the cross-tenant suite covers every canteen route, and the new screens pass axe on desktop and phone sizes.
+
+**Built (2027-01-02), with D14–D16 and the suggested answers to Q14–Q17:**
+
+- **Concurrency and money:** `tests/integration/test/phase14.test.ts` fires 20 sales at one wallet at once: it never goes below zero, because a database trigger refuses the debit under the row lock. Offline sales synced later stop at the allowance; past it they are recorded as unpaid, not refused. Every wallet change is an append-only entry posted to the ledger in the same transaction. The nightly check (wallets = entries = the "Canteen wallets" liability) runs in the test after every kind of movement.
+- **Gateway:** online top-ups use the organisation's own gateway only. They credit the wallet once per gateway reference, and the Phase 8 reconciliation recovers a top-up whose webhook never arrived.
+- **Safety:** a clash with a recorded allergy or diet is refused with the list of clashes, and selling anyway needs a reason, which is audited. Allergies and diets are structured fields on the student profile, viewed under the medical-notes rule.
+- **No double charges:** a batch synced twice records each sale once.
+- **Speed:** a lunch-rush scenario was added to `pnpm test:load`: 1,000 top-ups, then 1,000 sales from ten tills across five counters, mixed with wallet reads. It ran in 23.7 s with no errors, sales and reads at p95 237 ms, and the balance check agreed afterwards. This was on the development laptop, as with Phase 13.
+- **Isolation and accessibility:** `cross-tenant.test.ts` covers the canteen routes, and `e2e/phase14.spec.ts` covers the counter (including offline), the family wallet, setup, office, reports and the profile's allergy fields, with axe on desktop and phone sizes.
+- **Plan changes:**
+  - An offline shortfall is settled by the office, not taken silently from the next top-up.
+  - Monthly meal plans are covered by postpaid billing.
+  - CSV and Excel export of the canteen reports, stock used and pre-order uptake are not built.
+- **Open for people:** counsel must confirm the closed-wallet reading (Q14, go-live checklist L8). No real card reader or counter tablet was used.
+
+Details: ADR 0016.
 
 ## 8. Top risks
 

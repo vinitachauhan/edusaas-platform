@@ -67,6 +67,15 @@ export const ACCOUNTS = {
   // Inventory purchases (ADR 0014 section 6): consumables are expensed, assets capitalised.
   fixedAssets: { key: 'fixed_assets', name: 'Fixed assets', type: 'asset' },
   accountsPayable: { key: 'accounts_payable', name: 'Accounts payable', type: 'liability' },
+  // Canteen (ADR 0016 section 3): wallet money is owed back until it is spent.
+  canteenWallets: { key: 'canteen_wallets', name: 'Canteen wallets', type: 'liability' },
+  canteenRevenue: { key: 'canteen_revenue', name: 'Canteen sales', type: 'income' },
+  canteenTax: { key: 'canteen_tax_payable', name: 'Canteen tax payable', type: 'liability' },
+  canteenReceivable: {
+    key: 'canteen_receivable',
+    name: 'Canteen sales receivable',
+    type: 'asset',
+  },
   payout: (purpose: string): AccountRef => ({
     key: `payout:${purpose}`,
     name: PAYOUT_NAMES[purpose] ?? `Payouts: ${purpose}`,

@@ -795,7 +795,8 @@ export class FeesService {
 
   // ---------------------------------------------------------------- payments
 
-  private async nextReceipt(trx: TenantTrx, tenantId: string, paidOn: string, country: string) {
+  /** The next receipt number of the financial year (fee payments and canteen top-ups). */
+  async nextReceipt(trx: TenantTrx, tenantId: string, paidOn: string, country: string) {
     const s = await this.settings(trx);
     const fy = financialYear(paidOn, this.fyStart(s.fyStartMonth, country));
     const r = await trx

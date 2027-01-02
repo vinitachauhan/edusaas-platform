@@ -36,6 +36,11 @@ import { DevicesController } from './devices/devices.controller';
 import { HostelController } from './hostel/hostel.controller';
 import { InventoryController } from './inventory/inventory.controller';
 import { LibraryController } from './library/library.controller';
+import { CanteenController } from './canteen/canteen.controller';
+import { CanteenCounterController } from './canteen/canteen-counter.controller';
+import { CanteenClockService } from './canteen/canteen-clock.service';
+import { CanteenMoneyService } from './canteen/canteen-money.service';
+import { CanteenService } from './canteen/canteen.service';
 import { LiveHub } from './transport/live-hub';
 import { TransportClockService } from './transport/transport-clock.service';
 import { TransportController } from './transport/transport.controller';
@@ -293,6 +298,9 @@ export class AppModule implements OnApplicationShutdown, NestModule {
       },
       TransportService,
       TransportClockService,
+      CanteenMoneyService,
+      CanteenService,
+      CanteenClockService,
       { provide: APP_GUARD, useClass: PipelineGuard },
       { provide: APP_FILTER, useClass: RegionExceptionFilter },
     ];
@@ -366,6 +374,8 @@ export class AppModule implements OnApplicationShutdown, NestModule {
         TransportController,
         HostelController,
         LibraryController,
+        CanteenController,
+        CanteenCounterController,
         InventoryController,
         LiveWebhookController,
         LiveMediaController,

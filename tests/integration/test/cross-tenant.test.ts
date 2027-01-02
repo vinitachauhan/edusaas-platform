@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -866,7 +867,61 @@ describe('cross-tenant isolation', () => {
         .values({ tenant_id: a.tenantId, branch_id: a.mainBranch, name: 'I', kind: 'consumable' })
         .returning('id')
         .executeTakeFirstOrThrow();
+      // Phase 14: a canteen item, a menu, and a pre-ordered sale paid in cash.
+      const canteenItem = await trx
+        .insertInto('app.canteen_item')
+        .values({
+          tenant_id: a.tenantId,
+          branch_id: a.mainBranch,
+          name: 'Thali',
+          category: 'Meals',
+          price_minor: 100,
+          food_type: 'veg',
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const menu = await trx
+        .insertInto('app.canteen_menu')
+        .values({
+          tenant_id: a.tenantId,
+          branch_id: a.mainBranch,
+          menu_date: '2099-01-10',
+          slot: 'lunch',
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const canteenSale = await trx
+        .insertInto('app.canteen_sale')
+        .values({
+          tenant_id: a.tenantId,
+          branch_id: a.mainBranch,
+          student_id: a.child,
+          pay_method: 'cash',
+          total_minor: 100,
+          currency: 'INR',
+          sale_date: '2099-01-10',
+          sold_at: new Date(),
+          idempotency_key: 'ct-alpha-canteen-1',
+          by_user_id: randomUUID(),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const preorder = await trx
+        .insertInto('app.canteen_preorder')
+        .values({
+          tenant_id: a.tenantId,
+          menu_id: menu.id,
+          sale_id: canteenSale.id,
+          student_id: a.child,
+          placed_by_user_id: randomUUID(),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
       return {
+        canteenItem: canteenItem.id,
+        menu: menu.id,
+        canteenSale: canteenSale.id,
+        preorder: preorder.id,
         device: device.id,
         apiKey: apiKey.id,
         enrolment: enrolment.id,
@@ -993,6 +1048,10 @@ describe('cross-tenant isolation', () => {
       copyId: comms.copy,
       loanId: comms.loan,
       itemId: comms.item,
+      canteenItemId: comms.canteenItem,
+      menuId: comms.menu,
+      saleId: comms.canteenSale,
+      preorderId: comms.preorder,
       // Reports are a code catalogue, not tenant records: a key nobody has.
       reportKey: 'no-such-report',
     });
@@ -1175,6 +1234,14 @@ describe('cross-tenant isolation', () => {
     'put /v1/library/copies/:copyId': () => ({ withdrawn: true }),
     'post /v1/library/loans/:loanId/fine': () => ({ action: 'settled' }),
     'put /v1/inventory/items/:itemId': () => ({ name: 'Renamed' }),
+    'put /v1/canteen/items/:itemId': () => ({
+      name: 'Renamed',
+      category: 'Meals',
+      priceMinor: 1,
+      foodType: 'veg',
+    }),
+    'post /v1/canteen/sales/:saleId/void': () => ({ reason: 'From another tenant' }),
+    'post /v1/canteen/sales/:saleId/settle': () => ({ method: 'cash' }),
     'post /v1/inventory/items/:itemId/movements': () => ({ kind: 'return', quantity: 1 }),
     'post /v1/payroll/staff/:staffId/structures': () => ({
       effectiveFrom: '2099-01-01',
@@ -1187,7 +1254,8 @@ describe('cross-tenant isolation', () => {
   };
   // Live classes reuse the name :sessionId for a live session, not an attendance register.
   // Leave uses :requestId for a leave request, not a data export. Transport's :assignmentId
-  // is a rider's assignment, not a role's; the hostel's :roomId and :visitorId are its own.
+  // is a rider's assignment, not a role's; the hostel's :roomId and :visitorId are its own,
+  // and so is the canteen's :itemId.
   const idFor = (r: Route, p: string) =>
     p === 'sessionId' && r.path.startsWith('/v1/live/')
       ? ids.liveSessionId
@@ -1199,7 +1267,9 @@ describe('cross-tenant isolation', () => {
             ? ids.hostelRoomId
             : p === 'visitorId' && r.path.startsWith('/v1/hostel/')
               ? ids.hostelVisitorId
-              : ids[p];
+              : p === 'itemId' && r.path.startsWith('/v1/canteen/')
+                ? ids.canteenItemId
+                : ids[p];
   const fill = (r: Route) =>
     r.path.replace(/:(\w+)/g, (_, p: string) => idFor(r, p) ?? `unmapped-${p}`);
   const call = (client: ReturnType<typeof api>, r: Route) => {
@@ -1254,7 +1324,7 @@ describe('cross-tenant isolation', () => {
     ).toEqual([]);
   });
 
-  it("with every module, tenant B still finds none of tenant A's Phase 12 records", async () => {
+  it("with every module, tenant B still finds none of tenant A's Phase 12 and 14 records", async () => {
     // Tenant B's plan leaves transport, hostel, library and inventory out, so above they
     // were refused before any lookup. Here B has every module, so each lookup runs.
     const resolver = world.regions.in.app.get(TenantResolver);
@@ -1270,7 +1340,7 @@ describe('cross-tenant isolation', () => {
       for (const r of routes.filter(
         (x) =>
           x.params.length > 0 &&
-          /^\/v1\/(transport|hostel|library|inventory|devices)\//.test(x.path),
+          /^\/v1\/(transport|hostel|library|inventory|devices|canteen)\//.test(x.path),
       )) {
         const res = await call(ownerB, r);
         results.push({ route: `${r.method.toUpperCase()} ${r.path}`, status: res.status });

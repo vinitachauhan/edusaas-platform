@@ -228,6 +228,7 @@ export const DEFAULT_PLANS: readonly PlanTemplate[] = [
       'hostel',
       'library',
       'inventory',
+      'canteen',
     ],
     features: [...PLAN_FEATURES],
     limits: { students: null, staff: null, branches: null, storage_gb: null },

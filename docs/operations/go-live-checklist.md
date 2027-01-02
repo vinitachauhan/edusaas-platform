@@ -64,6 +64,7 @@ Status key: **Done** (in the repository, verified), **Ready** (prepared here, wa
 | L5  | Decision on locking out tenants that have not accepted a new version (ADR 0015 section 8) | Open   | Counsel and product |        |
 | L6  | Breach-notification process agreed (who tells whom, deadlines per law)                    | Open   | Counsel             |        |
 | L7  | US billing contacts held in the India control plane confirmed acceptable (plan Q9)        | Open   | Counsel             |        |
+| L8  | Canteen wallet confirmed as closed-system stored value in India and the US (plan Q14)     | Open   | Counsel             |        |
 
 ## Product
 

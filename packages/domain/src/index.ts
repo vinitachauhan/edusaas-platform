@@ -1,5 +1,6 @@
 export * from './comms';
 export * from './attendance';
+export * from './canteen';
 export * from './certificates';
 export * from './fees';
 export * from './grading';

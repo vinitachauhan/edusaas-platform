@@ -36,6 +36,9 @@ export const TEMPLATES = [
   'bus_approaching',
   'bus_boarding',
   'hostel_absent',
+  'canteen_low_balance',
+  'canteen_purchase',
+  'canteen_topup',
 ] as const;
 export type Template = (typeof TEMPLATES)[number];
 
@@ -345,6 +348,36 @@ const RENDER: Record<Template, (p: P) => Rendered> = {
         title: 'Hostel roll call',
         push: `${v(p, 'student')} was absent at the ${v(p, 'session')} roll call (${v(p, 'date')}).`,
         link: '/hostel',
+      },
+    ),
+  canteen_low_balance: (p) =>
+    make(
+      `Canteen balance low for ${v(p, 'student')}`,
+      `${v(p, 'student')}'s canteen wallet at ${org(p)} is down to ${v(p, 'balance')}. Top it up in the app or at the office.`,
+      {
+        title: 'Canteen balance low',
+        push: `${v(p, 'student')}'s canteen balance is ${v(p, 'balance')}.`,
+        link: '/canteen/mine',
+      },
+    ),
+  canteen_purchase: (p) =>
+    make(
+      `${v(p, 'student')} bought ${v(p, 'amount')} at the canteen`,
+      `${v(p, 'student')} bought ${v(p, 'items')} for ${v(p, 'amount')} at the ${org(p)} canteen at ${v(p, 'time')}. Balance: ${v(p, 'balance')}.`,
+      {
+        title: 'Canteen purchase',
+        push: `${v(p, 'student')}: ${v(p, 'amount')} at the canteen. Balance ${v(p, 'balance')}.`,
+        link: '/canteen/mine',
+      },
+    ),
+  canteen_topup: (p) =>
+    make(
+      `Canteen top-up of ${v(p, 'amount')} received`,
+      `${org(p)} received ${v(p, 'amount')} for ${v(p, 'student')}'s canteen wallet (receipt ${v(p, 'receipt')}). Balance: ${v(p, 'balance')}.`,
+      {
+        title: 'Canteen top-up',
+        push: `${v(p, 'amount')} added to ${v(p, 'student')}'s canteen wallet.`,
+        link: '/canteen/mine',
       },
     ),
   report_paused: (p) =>

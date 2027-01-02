@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { sql } from 'kysely';
 import { addDays } from '@edusaas/domain';
 import { AppError, notFound } from '../common/errors';
 import { TenantDb, type TenantTrx } from '../tenancy/tenant-db.service';
@@ -13,6 +14,7 @@ import {
 } from './gateways';
 import { ACCOUNTS, LedgerService } from './ledger.service';
 import { runOfPayslip, settlePayrollRun } from '../payroll/payroll-settle';
+import { CanteenMoneyService } from '../canteen/canteen-money.service';
 
 export interface TenantBasics {
   tenantId: string;
@@ -36,6 +38,7 @@ export class FeeEventsService {
     private readonly db: TenantDb,
     private readonly fees: FeesService,
     private readonly ledger: LedgerService,
+    private readonly canteen: CanteenMoneyService,
   ) {}
 
   async tenant(trx: TenantTrx, tenantId: string): Promise<TenantBasics> {
@@ -150,11 +153,21 @@ export class FeeEventsService {
         if (!checkout) throw new Error('The payment does not belong to a checkout of this account');
         if (e.currency && e.currency !== checkout.currency)
           throw new Error('Currency does not match the checkout');
+        // A canteen wallet top-up rides the same gateway flow (ADR 0016 section 4).
+        if (checkout.purpose === 'canteen_topup') {
+          await this.canteen.gatewayTopup(trx, t, account, checkout, {
+            amountMinor: e.amountMinor,
+            ref: e.paymentRef,
+            source: 'webhook',
+            paidOn: today,
+          });
+          return true;
+        }
         const { payment } = await this.fees.recordPayment(trx, {
           tenantId: t.tenantId,
           tenantName: t.name,
           country: t.country,
-          studentId: checkout.student_id,
+          studentId: checkout.student_id!,
           amountMinor: e.amountMinor || n(checkout.amount_minor),
           currency: checkout.currency,
           mode: account.mode === 'platform' ? 'platform' : 'bypass',
@@ -349,6 +362,18 @@ export class FeeEventsService {
           tax_minor: it.taxMinor,
         };
         if (it.kind === 'payment') {
+          const canteen = await this.reconcileCanteen(trx, t, account, it, date, userId);
+          if (canteen) {
+            if (canteen.topupId) seen.add(`topup:${canteen.topupId}`);
+            items.push({
+              ...base,
+              outcome: canteen.outcome,
+              our_amount_minor: canteen.ourAmountMinor,
+              payment_id: null,
+              note: canteen.note,
+            });
+            continue;
+          }
           let p = await trx
             .selectFrom('app.fee_payment')
             .selectAll()
@@ -381,7 +406,7 @@ export class FeeEventsService {
               tenantId,
               tenantName: t.name,
               country: t.country,
-              studentId: checkout.student_id,
+              studentId: checkout.student_id!,
               amountMinor: it.amountMinor,
               currency: checkout.currency,
               mode: account.mode === 'platform' ? 'platform' : 'bypass',
@@ -405,7 +430,15 @@ export class FeeEventsService {
           } else if (n(p.amount_minor) !== it.amountMinor) outcome = 'amount_mismatch';
           seen.add(`payment:${p.id}`);
           if (outcome !== 'amount_mismatch' && account.mode === 'own')
-            await this.postSettlement(trx, t, account, p, it, date, userId);
+            await this.postSettlement(
+              trx,
+              t,
+              account,
+              { ...p, sourceType: 'fee_payment' },
+              it,
+              date,
+              userId,
+            );
           items.push({
             ...base,
             outcome,
@@ -474,6 +507,25 @@ export class FeeEventsService {
             payment_id: p.id,
             note: null,
           });
+      const topups = await trx
+        .selectFrom('app.canteen_topup')
+        .select(['id', 'gateway_ref', 'amount_minor', 'receipt_no'])
+        .where('gateway_account_id', '=', account.id)
+        .where(sql<boolean>`(created_at at time zone ${t.timezone})::date = ${date}::date`)
+        .execute();
+      for (const c of topups)
+        if (!seen.has(`topup:${c.id}`))
+          items.push({
+            outcome: 'missing_at_gateway',
+            kind: 'payment',
+            gateway_ref: c.gateway_ref,
+            our_amount_minor: n(c.amount_minor),
+            gateway_amount_minor: null,
+            fee_minor: 0,
+            tax_minor: 0,
+            payment_id: null,
+            note: `Canteen top-up ${c.receipt_no}`,
+          });
       const refunds = await trx
         .selectFrom('app.fee_refund as r')
         .innerJoin('app.fee_payment as p', 'p.id', 'r.payment_id')
@@ -517,12 +569,77 @@ export class FeeEventsService {
     return result;
   }
 
+  /**
+   * A gateway payment that belongs to a canteen top-up: matched, recovered (a lost
+   * webhook, by its checkout) or mismatched. Undefined when it is not a canteen payment.
+   */
+  private async reconcileCanteen(
+    trx: TenantTrx,
+    t: TenantBasics,
+    account: GatewayAccountRow,
+    it: SettlementItem,
+    date: string,
+    userId: string | null,
+  ) {
+    let topup = await trx
+      .selectFrom('app.canteen_topup')
+      .select(['id', 'branch_id', 'receipt_no', 'currency', 'amount_minor'])
+      .where('gateway_account_id', '=', account.id)
+      .where('gateway_ref', '=', it.ref)
+      .executeTakeFirst();
+    let outcome: 'matched' | 'recovered' | 'amount_mismatch' = 'matched';
+    if (!topup) {
+      const checkoutId = it.notes.checkout_id;
+      const checkout = checkoutId
+        ? await trx
+            .selectFrom('app.fee_checkout')
+            .selectAll()
+            .where('id', '=', checkoutId)
+            .where('account_id', '=', account.id)
+            .where('purpose', '=', 'canteen_topup')
+            .forUpdate()
+            .executeTakeFirst()
+        : undefined;
+      if (!checkout) return undefined;
+      const row = await this.canteen.gatewayTopup(trx, t, account, checkout, {
+        amountMinor: it.amountMinor,
+        ref: it.ref,
+        source: 'reconciliation',
+        paidOn: date,
+      });
+      topup = row;
+      outcome = 'recovered';
+    } else if (n(topup.amount_minor) !== it.amountMinor) outcome = 'amount_mismatch';
+    if (outcome !== 'amount_mismatch' && account.mode === 'own')
+      await this.postSettlement(
+        trx,
+        t,
+        account,
+        { ...topup, sourceType: 'canteen_topup' },
+        it,
+        date,
+        userId,
+      );
+    return {
+      outcome,
+      topupId: topup.id,
+      ourAmountMinor: n(topup.amount_minor),
+      note: `Canteen top-up ${topup.receipt_no}`,
+    };
+  }
+
   /** Own-gateway settlement: the bank receives the payment less charges. */
   private async postSettlement(
     trx: TenantTrx,
     t: TenantBasics,
     account: GatewayAccountRow,
-    p: { id: string; branch_id: string; receipt_no: string; currency: string },
+    p: {
+      id: string;
+      branch_id: string;
+      receipt_no: string;
+      currency: string;
+      sourceType: 'fee_payment' | 'canteen_topup';
+    },
     it: SettlementItem,
     date: string,
     userId: string | null,
@@ -534,7 +651,7 @@ export class FeeEventsService {
       kind: 'settlement',
       occurredOn: date,
       memo: `Gateway settlement for ${p.receipt_no}`,
-      sourceType: 'fee_payment',
+      sourceType: p.sourceType,
       sourceId: p.id,
       mode: 'bypass',
       idempotencyKey: `settle:${p.id}`,

@@ -170,7 +170,7 @@ export class SimulatedFeeGatewayController {
       const c = await trx
         .selectFrom('app.fee_checkout as c')
         .innerJoin('app.gateway_account as a', 'a.id', 'c.account_id')
-        .innerJoin('app.student as s', 's.id', 'c.student_id')
+        .leftJoin('app.student as s', 's.id', 'c.student_id')
         .innerJoin('app.tenant as t', 't.tenant_id', 'c.tenant_id')
         .select([
           'c.id',
@@ -181,6 +181,7 @@ export class SimulatedFeeGatewayController {
           'a.provider',
           'a.webhook_secret_enc',
           's.full_name',
+          'c.purpose',
           't.name as tenant_name',
         ])
         .where('c.id', '=', checkoutId)
@@ -211,7 +212,7 @@ export class SimulatedFeeGatewayController {
     res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulated payment</title><style>body{font:16px system-ui;margin:2rem auto;max-width:28rem;padding:0 1rem}button{font:inherit;min-height:44px;margin:.25rem 0;width:100%}</style></head>
 <body><main><h1>Simulated payment</h1><p>Test gateway for local development. No money moves.</p>
-<p>${esc(c.tenant_name)}: fees for ${esc(c.full_name)}</p><p><strong>${amount}</strong></p>
+<p>${esc(c.tenant_name)}: ${c.purpose === 'canteen_topup' ? 'canteen top-up' : `fees for ${esc(c.full_name ?? '')}`}</p><p><strong>${amount}</strong></p>
 ${
   c.status === 'created'
     ? `<form method="post" action="${esc(action)}"><input type="hidden" name="outcome" value="succeed"><input type="hidden" name="method" value="upi"><button>Pay by UPI</button></form>

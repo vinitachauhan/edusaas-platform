@@ -159,6 +159,8 @@ export const apiEnvSchema = baseEnvSchema.extend({
   LIVE_TICK_SECONDS: z.coerce.number().int().min(0).default(300),
   /** Transport clock: closes trips left running, prunes old bus positions (0 = off). */
   TRANSPORT_TICK_SECONDS: z.coerce.number().int().min(0).default(900),
+  /** Phase 14: closes past canteen menus and writes the wallet balance check. 0 turns it off. */
+  CANTEEN_TICK_SECONDS: z.coerce.number().int().min(0).default(3600),
   /** Requests a minute allowed to each Enterprise API key (ADR 0015 section 1). */
   API_KEY_RATE_PER_MINUTE: z.coerce.number().int().min(1).default(600),
   /**

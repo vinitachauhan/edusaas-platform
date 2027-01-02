@@ -41,6 +41,7 @@ export const MODULES = [
   'library',
   'inventory',
   'live_classes',
+  'canteen',
 ] as const;
 export type ModuleKey = (typeof MODULES)[number];
 
@@ -371,6 +372,33 @@ const RAW_PERMISSIONS: readonly PermissionDef[] = [
   p('library.view', 'library', 'read', [T, B, SELF, KIDS], 'View the library catalogue and loans'),
   p('library.manage', 'library', 'write', [T, B], 'Issue and return books, manage fines'),
   p('inventory.manage', 'inventory', 'write', [T, B], 'Manage stock and purchases'),
+  // Phase 14 (ADR 0016): the canteen
+  p(
+    'canteen.view',
+    'canteen',
+    'read',
+    [T, B, SELF, KIDS],
+    'View canteen menus, wallets and purchases',
+  ),
+  p('canteen.order', 'canteen', 'write', [SELF, KIDS], 'Pre-order canteen meals'),
+  p('canteen.pay', 'canteen', 'write', [SELF, KIDS], 'Top up a canteen wallet online'),
+  p(
+    'canteen.sell',
+    'canteen',
+    'write',
+    [T, B],
+    'Sell at the canteen counter and hand out pre-orders',
+  ),
+  p(
+    'canteen.manage',
+    'canteen',
+    'write',
+    [T, B],
+    'Manage canteen items, menus, settings and wallet controls',
+  ),
+  p('canteen.collect', 'canteen', 'write', [T, B], 'Take canteen wallet top-ups at the office'),
+  p('canteen.refund', 'canteen', 'write', [T, B], 'Refund canteen wallet balances'),
+  p('canteen.reports', 'canteen', 'read', [T, B], 'View canteen sales and wallet reports'),
   // Phase 12 (ADR 0014): attendance terminals and GPS trackers, and their keys
   p(
     'devices.manage',
@@ -432,6 +460,9 @@ const SENSITIVE = new Set([
   'hr.manage',
   'devices.manage',
   'api_keys.manage',
+  'canteen.manage',
+  'canteen.collect',
+  'canteen.refund',
 ]);
 
 /**
@@ -453,6 +484,7 @@ export const API_KEY_EXCLUDED: ReadonlySet<string> = new Set([
   'fees.concession.approve',
   'fees.refund',
   'payroll.run',
+  'canteen.refund',
 ]);
 
 export const PERMISSIONS: readonly PermissionDef[] = RAW_PERMISSIONS.map((d) =>

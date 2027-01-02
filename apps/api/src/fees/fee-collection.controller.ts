@@ -675,9 +675,10 @@ export class FeeCollectionController {
         .selectFrom('app.fee_checkout')
         .selectAll()
         .where('id', '=', cid)
+        .where('purpose', '=', 'fees')
         .executeTakeFirst();
       if (!c) throw notFound('Checkout');
-      await this.people.student(ctx, trx, c.student_id, P.VIEW);
+      await this.people.student(ctx, trx, c.student_id!, P.VIEW);
       const p = c.payment_id
         ? await trx
             .selectFrom('app.fee_payment')

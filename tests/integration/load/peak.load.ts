@@ -26,12 +26,16 @@ const STAFF = 5000;
 const CONCURRENCY = Number(process.env.LOAD_CONCURRENCY ?? 50);
 const PAGE_P95_MS = 2000;
 const ATTENDANCE_P95_MS = 1000;
+/** Phase 14 exit criterion: a canteen counter sale answers in under a second at p95. */
+const SALE_P95_MS = 1000;
+const LUNCH_SALES = 1000;
+const COUNTERS = 5;
 
 const today = new Date().toISOString().slice(0, 10);
 const addDays = (d: string, n: number) =>
   new Date(new Date(d).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
-describe('Peak-day load (ADR 0015 section 5)', () => {
+describe('Peak-day load (ADR 0015 section 5, ADR 0016 section 6)', () => {
   let world: World;
   let school: SchoolFixture;
   let owner: ReturnType<typeof api>;
@@ -282,6 +286,83 @@ describe('Peak-day load (ADR 0015 section 5)', () => {
     results.push(r);
     expect(r.errors).toBe(0);
     expect(r.p95).toBeLessThan(PAGE_P95_MS);
+  });
+
+  it('lunch rush: 1,000 canteen sales across 5 counters stay under 1 s at p95', async () => {
+    // The plan's figure is 1,000 sales in 20 minutes (under one a second). Here every
+    // till sends its next sale the moment the last one answers, far harder than a real
+    // queue, and the office and parents keep reading wallets at the same time.
+    const students = sections.flatMap((s) => s.students).slice(0, LUNCH_SALES);
+    const items: string[] = [];
+    for (const [name, priceMinor] of [
+      ['Lunch thali', 60_00],
+      ['Idli plate', 30_00],
+      ['Lassi', 25_00],
+    ] as const)
+      items.push(
+        (
+          await owner
+            .post('/v1/canteen/items', {
+              branchId: school.mainBranch,
+              name,
+              category: 'Meals',
+              priceMinor,
+              foodType: 'veg',
+            })
+            .expect(201)
+        ).body.item.id as string,
+      );
+    const topups = await runLoad({
+      name: 'canteen-morning-topups',
+      baseUrl: base,
+      headers,
+      concurrency: COUNTERS,
+      total: students.length,
+      request: (i) => ({
+        method: 'POST',
+        path: '/v1/canteen/topups',
+        body: {
+          studentId: students[i],
+          amountMinor: 500_00,
+          method: 'cash',
+          idempotencyKey: `load-topup-${i}`,
+        },
+      }),
+    });
+    results.push(topups);
+    expect(topups.errors).toBe(0);
+
+    // Two tills per counter; one in five requests is a wallet read from the office.
+    const rush = await runLoad({
+      name: 'canteen-lunch-rush',
+      baseUrl: base,
+      headers,
+      concurrency: COUNTERS * 2,
+      total: LUNCH_SALES + LUNCH_SALES / 4,
+      request: (i) =>
+        i % 5 === 4
+          ? { method: 'GET', path: `/v1/canteen/wallets/for?studentId=${pick(students, i)}` }
+          : {
+              method: 'POST',
+              path: '/v1/canteen/sales',
+              body: {
+                branchId: school.mainBranch,
+                counter: `Counter ${(i % COUNTERS) + 1}`,
+                studentId: students[i - Math.floor(i / 5)],
+                payMethod: 'wallet',
+                lines: [
+                  { itemId: items[i % 3], quantity: 1 },
+                  { itemId: items[(i + 1) % 3], quantity: 1 },
+                ],
+                idempotencyKey: `load-sale-${i}`,
+              },
+            },
+    });
+    results.push(rush);
+    expect(rush.errors).toBe(0);
+    expect(rush.p95).toBeLessThan(SALE_P95_MS);
+    const check = await owner.post('/v1/canteen/reports/balance-check', {}).expect(200);
+    expect(check.body.checks.every((c: { balanced: boolean }) => c.balanced)).toBe(true);
   });
 
   it('payroll for 5,000 staff runs in the background and the API stays fast meanwhile', async () => {

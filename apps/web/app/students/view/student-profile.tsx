@@ -24,6 +24,8 @@ import { StudentConsents } from './student-consents';
 import { StudentGuardians } from './student-guardians';
 import { StudentResults } from './student-results';
 import { StudentSiblings } from './student-siblings';
+import { TagPicker } from '../../../components/tag-picker';
+import { allergyOptions, containsLabel, dietLabel, dietOptions } from '../../../lib/canteen';
 
 export interface StudentRecord {
   id: string;
@@ -42,6 +44,8 @@ export interface StudentRecord {
   address: string | null;
   bloodGroup: string | null;
   medicalNotes: string | null;
+  allergies: string[];
+  diets: string[];
   leftOn: string | null;
   leavingReason: string | null;
   hasAccount: boolean;
@@ -162,6 +166,10 @@ export function StudentProfile() {
                   <dd>{s.bloodGroup ?? '—'}</dd>
                   <dt>{t('student.medical')}</dt>
                   <dd>{s.medicalNotes ?? '—'}</dd>
+                  <dt>{t('student.allergies')}</dt>
+                  <dd>{s.allergies.map(containsLabel).join(', ') || '—'}</dd>
+                  <dt>{t('student.diets')}</dt>
+                  <dd>{s.diets.map(dietLabel).join(', ') || '—'}</dd>
                   {s.leftOn && (
                     <>
                       <dt>{t('student.leftOn')}</dt>
@@ -272,6 +280,8 @@ function EditStudent({
     bloodGroup: s.bloodGroup ?? '',
     medicalNotes: s.medicalNotes ?? '',
   });
+  const [allergies, setAllergies] = useState<string[]>(s.allergies);
+  const [diets, setDiets] = useState<string[]>(s.diets);
   const { error, busy, run } = useAction();
   const groups = groupOptions(structure);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
@@ -294,6 +304,8 @@ function EditStudent({
             address: f.address || null,
             bloodGroup: f.bloodGroup || null,
             medicalNotes: f.medicalNotes || null,
+            allergies,
+            diets,
           },
         }),
       undefined,
@@ -378,6 +390,19 @@ function EditStudent({
         value={f.medicalNotes}
         onChange={set('medicalNotes')}
         maxLength={2000}
+      />
+      <TagPicker
+        legend={t('student.allergies')}
+        hint={t('student.allergiesHint')}
+        options={allergyOptions}
+        value={allergies}
+        onChange={setAllergies}
+      />
+      <TagPicker
+        legend={t('student.diets')}
+        options={dietOptions}
+        value={diets}
+        onChange={setDiets}
       />
       <div style={{ display: 'flex', gap: 12 }}>
         <Button type="submit" disabled={busy}>

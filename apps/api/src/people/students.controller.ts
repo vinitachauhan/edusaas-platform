@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { sql } from 'kysely';
 import { z } from '@edusaas/config';
+import { CANTEEN_ALLERGIES, CANTEEN_DIETS } from '@edusaas/domain';
 import { AuditService } from '../audit/audit.service';
 import { AuthorizationService } from '../authz/authorization.service';
 import { RequirePermission } from '../authz/decorators';
@@ -36,6 +37,9 @@ const profileFields = {
   address: optText(500),
   bloodGroup: z.enum(BLOOD).nullish(),
   medicalNotes: optText(2000),
+  /** Phase 14: checked at the canteen counter (ADR 0016 section 2). */
+  allergies: z.array(z.enum(CANTEEN_ALLERGIES)).max(CANTEEN_ALLERGIES.length).optional(),
+  diets: z.array(z.enum(CANTEEN_DIETS)).max(CANTEEN_DIETS.length).optional(),
 };
 
 export const guardianInput = z
@@ -69,6 +73,8 @@ const columns = (b: Partial<z.infer<typeof createInput>>) => ({
   ...(b.address !== undefined ? { address: b.address } : {}),
   ...(b.bloodGroup !== undefined ? { blood_group: b.bloodGroup ?? null } : {}),
   ...(b.medicalNotes !== undefined ? { medical_notes: b.medicalNotes } : {}),
+  ...(b.allergies !== undefined ? { allergies: [...new Set(b.allergies)] } : {}),
+  ...(b.diets !== undefined ? { diets: [...new Set(b.diets)] } : {}),
 });
 
 const duplicate = (e: unknown) => {
@@ -263,7 +269,7 @@ export class StudentsController {
         .orderBy('issued_at', 'desc')
         .execute();
       const siblings = await this.people.siblings(trx, id);
-      if (s.medical_notes)
+      if (s.medical_notes || s.allergies.length)
         await this.audit.record(trx, ctx, 'student.medical_viewed', { type: 'student', id });
       return {
         id: s.id,
@@ -282,6 +288,8 @@ export class StudentsController {
         address: s.address,
         bloodGroup: s.blood_group,
         medicalNotes: s.medical_notes,
+        allergies: s.allergies,
+        diets: s.diets,
         leftOn: s.left_on,
         leavingReason: s.leaving_reason,
         hasAccount: !!s.membership_id,

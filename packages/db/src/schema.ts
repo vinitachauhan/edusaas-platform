@@ -251,6 +251,9 @@ export interface StudentTable {
   address: string | null;
   blood_group: string | null;
   medical_notes: string | null;
+  /** Phase 14: checked at the canteen counter (packages/domain/src/canteen.ts). */
+  allergies: ColumnType<string[], string[] | undefined, string[]>;
+  diets: ColumnType<string[], string[] | undefined, string[]>;
   left_on: DateOnly | null;
   leaving_reason: string | null;
   created_at: CreatedAt;
@@ -847,7 +850,10 @@ export type NotificationKind =
   // Phase 12 (ADR 0014)
   | 'bus_approaching'
   | 'bus_boarding'
-  | 'hostel_absent';
+  | 'hostel_absent'
+  | 'canteen_low_balance'
+  | 'canteen_purchase'
+  | 'canteen_topup';
 
 export type NotificationStatus = 'queued' | 'sent' | 'failed' | 'skipped' | 'no_credit';
 
@@ -1322,7 +1328,8 @@ export interface GatewayAccountTable {
 export interface FeeCheckoutTable {
   id: Id;
   tenant_id: string;
-  student_id: string;
+  /** Null only for a canteen top-up of a staff member's wallet. */
+  student_id: string | null;
   account_id: string;
   invoice_ids: string[];
   amount_minor: Minor;
@@ -1332,6 +1339,10 @@ export interface FeeCheckoutTable {
   url: string | null;
   payment_id: string | null;
   created_by_user_id: string | null;
+  /** Phase 14: a canteen wallet top-up rides the fee gateway flow. */
+  purpose: Generated<'fees' | 'canteen_topup'>;
+  canteen_wallet_id: string | null;
+  canteen_topup_id: string | null;
   created_at: CreatedAt;
 }
 
@@ -2633,6 +2644,191 @@ export interface InventoryMovementTable {
   at: Generated<Date>;
 }
 
+// ---------------------------------------------------------------- Phase 14: canteen
+
+export type CanteenFoodType = 'veg' | 'egg' | 'non_veg' | 'not_food';
+export type CanteenSlot = 'breakfast' | 'morning_break' | 'lunch' | 'evening' | 'dinner';
+export type CanteenPayMethod = 'wallet' | 'fee_account' | 'cash';
+export type CanteenSaleStatus = 'completed' | 'unpaid' | 'voided';
+export type CanteenTopupMethod = 'cash' | 'upi' | 'card' | 'bank_transfer' | 'online';
+export type CanteenEntryKind = 'topup' | 'sale' | 'sale_reversal' | 'refund' | 'settle';
+export type CanteenPreorderStatus = 'placed' | 'collected' | 'cancelled' | 'uncollected';
+type TextArray = ColumnType<string[], string[] | undefined, string[]>;
+
+export interface CanteenSettingTable {
+  tenant_id: string;
+  payment_mode: Generated<'prepaid' | 'postpaid'>;
+  offline_allowance_minor: Minor;
+  low_balance_minor: MinorDefault;
+  uncollected: Generated<'charge' | 'refund'>;
+  purchase_alerts: Generated<boolean>;
+  updated_at: Generated<Date>;
+}
+
+export interface CanteenItemTable {
+  id: Id;
+  tenant_id: string;
+  branch_id: string;
+  name: string;
+  category: string;
+  price_minor: Minor;
+  food_type: CanteenFoodType;
+  contains: TextArray;
+  tax_rate_bp: Generated<number>;
+  inventory_item_id: string | null;
+  available: Generated<boolean>;
+  archived_at: Timestamp | null;
+  created_at: CreatedAt;
+}
+
+export interface CanteenMenuTable {
+  id: Id;
+  tenant_id: string;
+  branch_id: string;
+  menu_date: DateOnly;
+  slot: CanteenSlot;
+  preorder_cutoff_at: Timestamp | null;
+  closed_at: Timestamp | null;
+  note: string | null;
+  created_at: CreatedAt;
+}
+
+export interface CanteenMenuItemTable {
+  id: Id;
+  tenant_id: string;
+  menu_id: string;
+  item_id: string;
+  max_preorders: number | null;
+}
+
+export interface CanteenWalletTable {
+  id: Id;
+  tenant_id: string;
+  branch_id: string;
+  student_id: string | null;
+  staff_id: string | null;
+  currency: string;
+  /** Moved only by canteen_wallet_entry rows (the entry trigger). */
+  balance_minor: ColumnType<string, never, never>;
+  daily_limit_minor: Minor | null;
+  blocked_categories: TextArray;
+  blocked_item_ids: TextArray;
+  card_uid: string | null;
+  low_alerted_on: DateOnly | null;
+  created_at: CreatedAt;
+}
+
+export interface CanteenTopupTable {
+  id: Id;
+  tenant_id: string;
+  wallet_id: string;
+  branch_id: string;
+  amount_minor: Minor;
+  currency: string;
+  method: CanteenTopupMethod;
+  source: 'manual' | 'webhook' | 'reconciliation';
+  gateway_account_id: string | null;
+  gateway_ref: string | null;
+  checkout_id: string | null;
+  receipt_no: string;
+  reference: string | null;
+  idempotency_key: string;
+  received_by_user_id: string | null;
+  created_at: CreatedAt;
+}
+
+export interface CanteenSaleTable {
+  id: Id;
+  tenant_id: string;
+  branch_id: string;
+  counter: Generated<string>;
+  student_id: string | null;
+  staff_id: string | null;
+  wallet_id: string | null;
+  pay_method: CanteenPayMethod;
+  status: Generated<CanteenSaleStatus>;
+  total_minor: Minor;
+  tax_minor: MinorDefault;
+  currency: string;
+  sale_date: DateOnly;
+  sold_at: Date | string;
+  recorded_at: Generated<Date>;
+  offline: Generated<boolean>;
+  idempotency_key: string;
+  override_reason: string | null;
+  overridden: TextArray;
+  fee_invoice_id: string | null;
+  voided_at: Timestamp | null;
+  void_reason: string | null;
+  settled_at: Timestamp | null;
+  by_user_id: string;
+}
+
+export interface CanteenSaleLineTable {
+  id: Id;
+  tenant_id: string;
+  sale_id: string;
+  item_id: string;
+  name: string;
+  quantity: number;
+  unit_price_minor: Minor;
+  tax_rate_bp: Generated<number>;
+  amount_minor: Minor;
+  tax_minor: MinorDefault;
+}
+
+export interface CanteenPreorderTable {
+  id: Id;
+  tenant_id: string;
+  menu_id: string;
+  sale_id: string;
+  student_id: string | null;
+  staff_id: string | null;
+  status: Generated<CanteenPreorderStatus>;
+  placed_by_user_id: string;
+  placed_at: Generated<Date>;
+  collected_at: Timestamp | null;
+  closed_at: Timestamp | null;
+}
+
+export interface CanteenRefundTable {
+  id: Id;
+  tenant_id: string;
+  wallet_id: string;
+  amount_minor: Minor;
+  currency: string;
+  method: 'cash' | 'bank_transfer';
+  reference: string | null;
+  reason: string;
+  by_user_id: string;
+  created_at: CreatedAt;
+}
+
+export interface CanteenWalletEntryTable {
+  id: Id;
+  tenant_id: string;
+  wallet_id: string;
+  kind: CanteenEntryKind;
+  amount_minor: Minor;
+  offline: Generated<boolean>;
+  sale_id: string | null;
+  topup_id: string | null;
+  refund_id: string | null;
+  by_user_id: string | null;
+  at: Generated<Date>;
+}
+
+export interface CanteenBalanceCheckTable {
+  id: Id;
+  tenant_id: string;
+  checked_on: DateOnly;
+  currency: string;
+  wallets_minor: Minor;
+  entries_minor: Minor;
+  ledger_minor: Minor;
+  created_at: CreatedAt;
+}
+
 export interface RegionDatabase {
   'identity.user_account': UserAccountTable;
   'identity.mfa_factor': MfaFactorTable;
@@ -2806,4 +3002,16 @@ export interface RegionDatabase {
   'app.inventory_purchase': InventoryPurchaseTable;
   'app.inventory_purchase_line': InventoryPurchaseLineTable;
   'app.inventory_movement': InventoryMovementTable;
+  'app.canteen_setting': CanteenSettingTable;
+  'app.canteen_item': CanteenItemTable;
+  'app.canteen_menu': CanteenMenuTable;
+  'app.canteen_menu_item': CanteenMenuItemTable;
+  'app.canteen_wallet': CanteenWalletTable;
+  'app.canteen_topup': CanteenTopupTable;
+  'app.canteen_sale': CanteenSaleTable;
+  'app.canteen_sale_line': CanteenSaleLineTable;
+  'app.canteen_preorder': CanteenPreorderTable;
+  'app.canteen_refund': CanteenRefundTable;
+  'app.canteen_wallet_entry': CanteenWalletEntryTable;
+  'app.canteen_balance_check': CanteenBalanceCheckTable;
 }

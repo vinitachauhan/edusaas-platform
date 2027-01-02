@@ -1,6 +1,6 @@
 # EduSaaS Platform
 
-Multi-tenant education management SaaS for schools, colleges, institutes, tuition academies and individual teachers, in India and the US.
+Multi-tenant education management SaaS for schools, colleges, institutes, tuition academies and individual teachers, in India and the US, with a canteen module for organisations that run one.
 
 - Plan and phases: [docs/architecture/IMPLEMENTATION_PLAN.md](docs/architecture/IMPLEMENTATION_PLAN.md)
 - Architecture decisions: [docs/adr/](docs/adr/)
@@ -209,6 +209,17 @@ Rules: [ADR 0014](docs/adr/0014-transport-hostel-library-inventory-devices.md). 
 - **Static sites:** the web app and admin console build as static exports (`out/`), each page carrying a hashed script policy (`eds-site-csp`). `pnpm --filter @edusaas/web start` serves the export the way CloudFront does (`@edusaas/static-site`).
 - **Releases:** `.github/workflows/release.yml` builds, signs (Sigstore) and pushes the images and uploads the sites; Terraform takes images by digest only. Dependabot proposes updates weekly.
 - **Production:** Terraform in `infra/terraform` (applied only by an operator, [runbook](docs/runbooks/production-apply.md)), images from `infra/docker/node-service.Dockerfile`, on-call and the go-live checklist in `docs/operations/`, security review in `docs/security/`.
+
+### Canteen (Phase 14)
+
+- **Setup** at `/canteen` (manager): items with price, food type, what they contain and tax; menus per day and meal with a pre-order cut-off; the kitchen list; settings (prepaid or postpaid, offline allowance, low-balance alert, uncollected pre-orders).
+- **Counter** at `/canteen/counter` (Canteen staff role): find a person by card, number or name; the counter refuses food that clashes with a recorded allergy or diet unless staff give a reason, which is audited. When the network drops it keeps selling from a roster kept on the device, and sends the queue once when it is back.
+- **Family wallet** at `/canteen/mine`: balance, purchases, online top-up through the organisation's own gateway, pre-orders, and limits (a daily cap, blocked categories).
+- **Office** at `/canteen/office` (accountant): top-ups at the desk, refunds, unpaid offline sales, voids and postpaid billing onto fee invoices.
+- **Reports** at `/canteen/reports`: sales, best sellers, top-ups, wallet totals and the nightly check that wallets, their entries and the ledger agree.
+- Allergies and diets are recorded on the student profile.
+
+Rules: [ADR 0016](docs/adr/0016-canteen.md). The canteen clock (closing past menus, the balance check) runs every `CANTEEN_TICK_SECONDS`. The module is in the Enterprise plan by default.
 
 ## Everyday commands
 

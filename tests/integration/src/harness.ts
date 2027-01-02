@@ -225,6 +225,7 @@ export async function startWorld(
       FEES_TICK_SECONDS: '0',
       LIVE_TICK_SECONDS: '0',
       TRANSPORT_TICK_SECONDS: '0',
+      CANTEEN_TICK_SECONDS: '0',
       // Low, so the per-key limit is reached quickly in tests (ADR 0015 section 1).
       API_KEY_RATE_PER_MINUTE: '40',
       ...opts.regionEnv,

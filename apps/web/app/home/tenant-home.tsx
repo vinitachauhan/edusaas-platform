@@ -211,6 +211,14 @@ export function TenantHome() {
               {view.permissions['library.view'] && mod('library') && (
                 <Link href="/books">{t('home.books')}</Link>
               )}
+              {view.permissions['canteen.view'] && mod('canteen') && (
+                <Link href="/canteen/mine">{t('home.canteenMine')}</Link>
+              )}
+              {(view.permissions['canteen.manage'] ||
+                view.permissions['canteen.sell'] ||
+                view.permissions['canteen.collect'] ||
+                view.permissions['canteen.reports']) &&
+                mod('canteen') && <Link href="/canteen">{t('home.canteen')}</Link>}
               {view.permissions['inventory.manage'] && mod('inventory') && (
                 <Link href="/inventory">{t('home.inventory')}</Link>
               )}
